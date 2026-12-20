@@ -611,6 +611,35 @@
     });
   };
 
+  /* atalho de um toque: marcar a dívida como paga (tudo o que falta) */
+  F.openPaid = (debtId) => {
+    const d = S.core.debts.find((x) => x.id === debtId);
+    if (!d) return;
+    if (!C.activeCards().length) return UI.toast('Adiciona primeiro um cartão.');
+    const isIn = d.dir !== 'out';
+    const left = C.debtLeft(d);
+    if (!(left > 0)) return;
+    let cardId = C.activeCards()[0].id;
+    const lastP = (d.payments || []).slice(-1)[0];
+    if (lastP && C.card(lastP.cardId) && !C.card(lastP.cardId).archived) cardId = lastP.cardId;
+    const cc = cardChips(cardId, (v) => (cardId = v));
+    const sh = UI.sheet({
+      title: isIn ? d.who + ' pagou' : 'Pagaste a ' + d.who,
+      body: h('div', { class: 'stack' },
+        h('div', { class: 'stat' }, h('span', null, isIn ? 'Valor que entra' : 'Valor que sai'), h('b', { class: 'num ' + (isIn ? 'inc' : '') }, U.money(left))),
+        h('div', { class: 'fld' }, h('span', { class: 'lbl' }, isIn ? 'Entrou em' : 'Saiu de'), cc.el),
+        h('p', { class: 'note' }, isIn ? 'Soma ao saldo do cartão e fica como receita em «Reembolsos», com a data de hoje.' : 'Sai do saldo do cartão, com a data de hoje.'),
+        h('div', { class: 'row gap wrap' },
+          UI.btn(isIn ? 'Confirmar: pagou tudo' : 'Confirmar: paguei tudo', 'primary', () => {
+            Act.receivePayment(debtId, left, cardId, U.today());
+            sh.close();
+            const card = C.card(cardId);
+            UI.toast(isIn ? U.eur(left) + ' de ' + d.who + ' entraram em ' + (card ? card.name : 'cartão') : 'Pagaste ' + U.eur(left) + ' a ' + d.who);
+          }),
+          UI.btn('Só uma parte', 'ghost', () => { sh.close(); F.openPay(debtId); }))),
+    });
+  };
+
   F.openPay = (debtId) => {
     const d = S.core.debts.find((x) => x.id === debtId);
     if (!d) return;

@@ -96,7 +96,9 @@
     const paid = C.debtPaid(d);
     const stt = C.debtStatus(d);
     const due = UI.dueLabel(d);
-    return h('button', { class: 'row-tx debt', type: 'button', onclick: () => B.F.openDebt(d.id) }, h('span', { class: 'avatar ' + (d.dir === 'out' ? 'out' : ''), 'aria-hidden': 'true' }, (d.who || '?').trim().charAt(0).toUpperCase()), h('span', { class: 'rt-main' }, h('span', { class: 'rt-title' }, d.who), h('span', { class: 'rt-sub' }, stt === 'paid' ? 'Liquidada' + (d.note ? ' · ' + d.note : '') : [h('em', { class: 'chip-soft ' + due.cls }, due.text), d.note ? ' ' + d.note : '']), paid > 0 && stt !== 'paid' ? UI.bar(paid / d.amount, '') : null), h('span', { class: 'rt-amt num ' + (d.dir === 'out' ? '' : 'inc') }, stt === 'paid' ? U.money(d.amount) : U.money(left)));
+    const main = h('button', { class: 'row-tx debt', type: 'button', onclick: () => B.F.openDebt(d.id) }, h('span', { class: 'avatar ' + (d.dir === 'out' ? 'out' : ''), 'aria-hidden': 'true' }, (d.who || '?').trim().charAt(0).toUpperCase()), h('span', { class: 'rt-main' }, h('span', { class: 'rt-title' }, d.who), h('span', { class: 'rt-sub' }, stt === 'paid' ? 'Liquidada' + (d.note ? ' · ' + d.note : '') : [h('em', { class: 'chip-soft ' + due.cls }, due.text), d.note ? ' ' + d.note : '']), paid > 0 && stt !== 'paid' ? UI.bar(paid / d.amount, '') : null), h('span', { class: 'rt-amt num ' + (d.dir === 'out' ? '' : 'inc') }, stt === 'paid' ? U.money(d.amount) : U.money(left)));
+    if (stt === 'paid' || left <= 0) return main;
+    return h('div', { class: 'debt-wrap' }, main, h('button', { class: 'pay-pill', type: 'button', 'aria-label': (d.dir === 'out' ? 'Marcar como paga a dívida a ' : 'Marcar como paga a dívida de ') + d.who, onclick: () => B.F.openPaid(d.id) }, d.dir === 'out' ? 'Paguei' : 'Pago'));
   }
 
   function debtsTab() {
