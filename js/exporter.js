@@ -106,7 +106,12 @@
 
   const stamp = () => U.today();
   E.csv = () => saveFile('bolso-movimentos-' + stamp() + '.csv', E.csvText(), E.csvText());
-  E.json = () => saveFile('bolso-copia-' + stamp() + '.json', E.jsonText(), E.jsonText());
+  E.json = async () => {
+    const text = E.jsonText();
+    const ok = await saveFile('bolso-copia-' + stamp() + '.json', text, text);
+    if (ok) B.Act.markBackup();
+    return ok;
+  };
 
   E.xlsx = async () => {
     if (!g.XLSX) {
@@ -134,7 +139,8 @@
     const debts = [['Pessoa', 'Sentido', 'Total (€)', 'Pago (€)', 'Em falta (€)', 'Prazo', 'Estado', 'Nota']].concat(
       S.core.debts.map((d) => [d.who, d.dir === 'out' ? 'Eu devo' : 'Devem-me', euro(d.amount), euro(C.debtPaid(d)), euro(C.debtLeft(d)), d.due || '', { paid: 'Liquidada', overdue: 'Atrasada', partial: 'Parcial', open: 'Em aberto' }[C.debtStatus(d)], d.note || ''])
     );
-    [['Movimentos', mov], ['Cartões', cards], ['Resumo mensal', res], ['Por categoria', cats], ['Dívidas', debts]].forEach((p) => {
+    const cash = [['Local', 'Valor (€)', 'Atualizado']].concat(S.core.cash.map((x) => [x.name, euro(x.amount || 0), x.updated || '']));
+    [['Movimentos', mov], ['Cartões', cards], ['Dinheiro físico', cash], ['Resumo mensal', res], ['Por categoria', cats], ['Dívidas', debts]].forEach((p) => {
       const ws = X.utils.aoa_to_sheet(p[1]);
       ws['!cols'] = p[1][0].map((_, i) => ({ wch: Math.min(34, Math.max(10, ...p[1].map((r) => String(r[i] == null ? '' : r[i]).length)) + 2) }));
       X.utils.book_append_sheet(wb, ws, p[0]);

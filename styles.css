@@ -427,3 +427,23 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2.5
 .pay-pill { flex: none; border: 1.5px solid var(--accent); color: var(--accent); background: transparent; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 600; min-height: 40px; cursor: pointer; }
 .pay-pill:active { background: var(--accent); color: #fff; }
 .debt-wrap .rt-sub { white-space: normal; }
+
+/* dinheiro físico */
+.total-line.sub { opacity: .8; font-size: .92em; }
+.cnt-h { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin: 6px 0 0; }
+.cnt-grid { display: grid; gap: 4px; }
+.cnt-row { display: grid; grid-template-columns: 64px 1fr 78px; align-items: center; gap: 8px; padding: 4px 0; }
+.cnt-lbl { font-weight: 600; }
+.cnt-step { display: flex; align-items: center; gap: 6px; }
+.cnt-step input { width: 100%; min-width: 0; text-align: center; font: inherit; font-weight: 600; padding: 9px 4px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; }
+.cnt-step .step { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line); background: transparent; color: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.cnt-step .step:active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cnt-sub { text-align: right; font-size: .85rem; color: var(--ink-3); }
+.cnt-foot { position: sticky; bottom: -1px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 4px; background: var(--bg); border-top: 1px solid var(--line); margin-top: 6px; }
+.cnt-sum { display: flex; flex-direction: column; }
+.cnt-sum span { font-size: .8rem; color: var(--ink-3); }
+.cnt-total { font-size: 1.35rem; }
+.row-tx.static { cursor: default; }
+.backup-card { border: 1.5px solid var(--accent); }
+
+.cnt-step .step { display: grid; place-items: center; padding: 0; }

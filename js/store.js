@@ -43,6 +43,7 @@
     recurring: [],
     goals: [],
     debts: [],
+    cash: [],
     prefs: { privacy: false, roundup: { on: false, goalId: null } },
     demo: false,
   });
@@ -55,7 +56,7 @@
     out.prefs.roundup = Object.assign({ on: false, goalId: null }, (c.prefs || {}).roundup || {});
     out.budgets = Object.assign({ total: null, byCat: {} }, c.budgets || {});
     if (!out.budgets.byCat) out.budgets.byCat = {};
-    ['cards', 'cats', 'recurring', 'goals', 'debts'].forEach((k) => {
+    ['cards', 'cats', 'recurring', 'goals', 'debts', 'cash'].forEach((k) => {
       if (!Array.isArray(out[k])) out[k] = [];
     });
     if (!out.cats.length) out.cats = B.defaultCats();

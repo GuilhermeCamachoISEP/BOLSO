@@ -240,8 +240,12 @@
     if (fc.items.length) foot.appendChild(h('span', { class: 'chip' }, 'Em 30 dias: ', h('b', { class: 'num' }, U.money(fc.end)), ' (' + U.signedMoney(fc.net) + ')'));
     if (dt.inLeft > 0)
       foot.appendChild(h('button', { class: 'chip chip-btn' + (dt.inOverdue > 0 ? ' warn' : ''), type: 'button', onclick: () => UI.go('plan', 'debts') }, 'A receber ', h('b', { class: 'num' }, U.money(dt.inLeft)), ' · ' + dt.inCount + (dt.inCount === 1 ? ' pessoa' : ' pessoas')));
+    const cashT = C.cashTotal();
+    if (cashT > 0)
+      foot.appendChild(h('button', { class: 'chip chip-btn', type: 'button', onclick: () => { S.ui.cseg = 'cash'; UI.go('cards'); } }, '👛 Dinheiro físico ', h('b', { class: 'num' }, U.money(cashT))));
     if (foot.childNodes.length) hero.appendChild(foot);
     root.appendChild(hero);
+    U.append(root, UI.backupCard());
 
     /* cartões */
     root.appendChild(UI.section('Cartões', h('button', { class: 'link-btn', type: 'button', onclick: () => UI.go('cards') }, 'Gerir'), h('div', { class: 'strip' }, [C.activeCards().map((c) => UI.tile(c, bal[c.id] || 0)), h('button', { class: 'cardtile add', type: 'button', onclick: () => B.F.openCardForm(), 'aria-label': 'Adicionar cartão' }, h('span', { class: 'add-plus' }, '+'), h('span', null, 'Novo cartão'))])));
@@ -390,6 +394,12 @@
     const root = h('div', { class: 'view' });
     U.append(root, demoBanner());
     root.appendChild(h('div', { class: 'page-head' }, h('h1', null, 'Cartões')));
+    const cseg = S.ui.cseg || 'cards';
+    root.appendChild(h('div', { class: 'seg', role: 'tablist' }, [['cards', 'Cartões'], ['cash', 'Dinheiro físico']].map((t) => h('button', { type: 'button', role: 'tab', 'aria-selected': cseg === t[0] ? 'true' : 'false', class: cseg === t[0] ? 'on' : '', onclick: () => { S.ui.cseg = t[0]; B.emit(); } }, t[1]))));
+    if (cseg === 'cash') {
+      root.appendChild(UI.cashView());
+      return root;
+    }
     const cards = C.activeCards();
     if (!cards.length) {
       root.appendChild(UI.empty('💳', 'Sem cartões', 'Adiciona o Santander, a Caixa ou outra conta para começar.', h('div', { class: 'row gap center' }, UI.btn('Santander', 'primary', () => B.F.openCardForm(null, 'santander')), UI.btn('Caixa', 'primary', () => B.F.openCardForm(null, 'caixa')), UI.btn('Outro', 'ghost', () => B.F.openCardForm()))));

@@ -611,6 +611,147 @@
     });
   };
 
+
+  /* ---------- dinheiro físico ---------- */
+  const EMOJI_CASH = ['👛', '🏠', '🔐', '🐷', '🎒', '📦', '💼', '🧰'];
+  const CASH_PRESETS = [['Carteira', '👛'], ['Em casa', '🏠'], ['Cofre', '🔐'], ['Mealheiro', '🐷']];
+  const DENOMS = [
+    [50000, '500 €', 'n'], [20000, '200 €', 'n'], [10000, '100 €', 'n'], [5000, '50 €', 'n'], [2000, '20 €', 'n'], [1000, '10 €', 'n'], [500, '5 €', 'n'],
+    [200, '2 €', 'm'], [100, '1 €', 'm'], [50, '50 cênt.', 'm'], [20, '20 cênt.', 'm'], [10, '10 cênt.', 'm'], [5, '5 cênt.', 'm'], [2, '2 cênt.', 'm'], [1, '1 cênt.', 'm'],
+  ];
+
+  F.openCashForm = (id, presetName) => {
+    const ex = id ? S.core.cash.find((x) => x.id === id) : null;
+    if (id && !ex) return;
+    const err = errBox();
+    const name = input({ ph: 'Ex.: Carteira, gaveta, cofre', value: ex ? ex.name : presetName ? presetName[0] : '', max: 30 });
+    let emoji = ex ? ex.emoji : presetName ? presetName[1] : '👛';
+    let color = ex ? ex.color : '#0a7f5a';
+    const em = chips(EMOJI_CASH.map((e) => ({ v: e, label: e })), emoji, (v) => (emoji = v));
+    const sw = swatches(color, (v) => (color = v));
+    const amount = money(0, '0,00');
+    amount.classList.add('amount-input');
+    const kids = [field('Nome', name), h('div', { class: 'fld' }, h('span', { class: 'lbl' }, 'Ícone'), em.el), h('div', { class: 'fld' }, h('span', { class: 'lbl' }, 'Cor'), sw.el)];
+    if (!ex) kids.push(field('Quanto tens agora (€)', amount, 'Podes contar por notas e moedas depois.'));
+    kids.push(err);
+    const del = ex ? UI.btn('Apagar', 'danger', async () => {
+      if (await UI.confirm({ title: 'Apagar «' + ex.name + '»?', text: 'Remove este local e o histórico. Não dá para desfazer.', ok: 'Apagar', danger: true })) {
+        Act.deleteCash(ex.id);
+        UI.closeAll();
+        UI.toast('«' + ex.name + '» apagado');
+      }
+    }) : null;
+    kids.push(submitRow(ex ? 'Guardar' : 'Criar', del));
+    const sh = UI.sheet({
+      title: ex ? 'Editar local' : 'Novo local de dinheiro',
+      body: formEl(kids, () => {
+        const n = name.value.trim();
+        if (!n) return showErr(err, 'Dá um nome a este local.');
+        const c = ex ? 0 : U.parseCents(amount.value);
+        if (!ex && amount.value.trim() && !(c >= 0)) return showErr(err, 'O valor não é válido.');
+        const x = Act.saveCash({ name: n, emoji: emoji, color: color, amount: c > 0 ? c : 0 }, ex ? ex.id : null);
+        sh.close();
+        UI.toast(ex ? 'Guardado' : '«' + x.name + '» criado');
+      }),
+    });
+    focusSoon(name);
+  };
+
+  F.openCashMove = (id, sign) => {
+    const x = S.core.cash.find((c) => c.id === id);
+    if (!x) return;
+    const err = errBox();
+    const amount = money(0, '0,00');
+    amount.classList.add('amount-input');
+    const note = input({ ph: sign > 0 ? 'De onde veio? (opcional)' : 'Para quê? (opcional)', max: 60 });
+    const sh = UI.sheet({
+      title: sign > 0 ? 'Entrou dinheiro' : 'Saiu dinheiro',
+      body: formEl([h('p', { class: 'note' }, x.name + ' tem ' + U.money(x.amount || 0) + '.'), field('Valor (€)', amount), field('Nota', note), err, submitRow(sign > 0 ? 'Adicionar' : 'Retirar')], () => {
+        const c = U.parseCents(amount.value);
+        if (!(c > 0)) return showErr(err, 'Indica um valor maior que zero.');
+        if (sign < 0 && c > (x.amount || 0)) return showErr(err, 'Só tens ' + U.eur(x.amount || 0) + ' neste local.');
+        Act.moveCash(id, sign * c, note.value.trim());
+        sh.close();
+        UI.toast((sign > 0 ? 'Entraram ' : 'Saíram ') + U.eur(c) + (sign > 0 ? ' em ' : ' de ') + x.name);
+      }),
+    });
+    focusSoon(amount);
+  };
+
+  F.openCashSet = (id) => {
+    const x = S.core.cash.find((c) => c.id === id);
+    if (!x) return;
+    const err = errBox();
+    const amount = money(x.amount || 0, '0,00');
+    amount.classList.add('amount-input');
+    const sh = UI.sheet({
+      title: 'Definir o valor certo',
+      body: formEl([h('p', { class: 'note' }, 'Usa isto quando já contaste e queres acertar o total de «' + x.name + '».'), field('Valor total (€)', amount), err, submitRow('Guardar')], () => {
+        const c = U.parseCents(amount.value);
+        if (!(c >= 0) || amount.value.trim() === '') return showErr(err, 'Indica um valor válido.');
+        Act.setCash(id, c, 'Acerto do total');
+        sh.close();
+        UI.toast(x.name + ': ' + U.eur(c));
+      }),
+    });
+    focusSoon(amount);
+  };
+
+  F.openCashCount = (id) => {
+    const x = S.core.cash.find((c) => c.id === id);
+    if (!x) return;
+    const counts = {};
+    DENOMS.forEach((d) => (counts[d[0]] = Math.max(0, parseInt((x.counts || {})[d[0]], 10) || 0)));
+    const total = () => DENOMS.reduce((a, d) => a + d[0] * counts[d[0]], 0);
+    const totalEl = h('b', { class: 'num cnt-total' });
+    const inputs = {};
+    const subs = {};
+    const refresh = () => {
+      totalEl.textContent = U.eur(total());
+      DENOMS.forEach((d) => {
+        inputs[d[0]].value = counts[d[0]] ? String(counts[d[0]]) : '';
+        subs[d[0]].textContent = counts[d[0]] ? U.eur(d[0] * counts[d[0]]) : '';
+      });
+    };
+    const set = (v, n) => {
+      counts[v] = Math.max(0, Math.min(9999, n | 0));
+      refresh();
+    };
+    const row = (d) => {
+      const v = d[0];
+      inputs[v] = h('input', { type: 'text', inputmode: 'numeric', 'aria-label': 'Quantidade de ' + d[1], placeholder: '0', autocomplete: 'off', oninput: (e) => { counts[v] = Math.max(0, Math.min(9999, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0)); subs[v].textContent = counts[v] ? U.eur(v * counts[v]) : ''; totalEl.textContent = U.eur(total()); }, onblur: () => refresh() });
+      subs[v] = h('span', { class: 'cnt-sub num' });
+      return h('div', { class: 'cnt-row' + (d[2] === 'n' ? ' note-row' : '') }, h('span', { class: 'cnt-lbl' }, d[1]), h('div', { class: 'cnt-step' }, h('button', { type: 'button', class: 'step', 'aria-label': 'Menos ' + d[1], onclick: () => set(v, counts[v] - 1) }, '−'), inputs[v], h('button', { type: 'button', class: 'step', 'aria-label': 'Mais ' + d[1], onclick: () => set(v, counts[v] + 1) }, '+')), subs[v]);
+    };
+    const prev = DENOMS.reduce((a, d) => a + d[0] * counts[d[0]], 0);
+    const body = h('div', { class: 'stack' },
+      prev > 0 && prev !== (x.amount || 0) ? h('p', { class: 'note' }, 'O valor atual (' + U.money(x.amount || 0) + ') é diferente da última contagem. Ao guardar, passa a valer o que contares agora.') : null,
+      h('h3', { class: 'cnt-h' }, 'Notas'), h('div', { class: 'cnt-grid' }, DENOMS.filter((d) => d[2] === 'n').map(row)),
+      h('h3', { class: 'cnt-h' }, 'Moedas'), h('div', { class: 'cnt-grid' }, DENOMS.filter((d) => d[2] === 'm').map(row)),
+      h('div', { class: 'cnt-foot' }, h('div', { class: 'cnt-sum' }, h('span', null, 'Total contado'), totalEl), h('button', { type: 'button', class: 'btn primary', onclick: () => { const t = total(); Act.setCash(id, t, 'Contagem de notas e moedas', Object.assign({}, counts)); sh.close(); UI.toast(x.name + ': ' + U.eur(t)); } }, 'Guardar contagem')));
+    const sh = UI.sheet({ title: 'Contar ' + x.name, tall: true, body: body });
+    refresh();
+  };
+
+  F.openCash = (id) => {
+    UI.sheet({
+      title: 'Dinheiro físico',
+      tall: true,
+      render: () => {
+        const x = S.core.cash.find((c) => c.id === id);
+        if (!x) return h('p', { class: 'muted' }, 'Este local já não existe.');
+        const log = (x.log || []).slice(0, 10);
+        return h('div', { class: 'stack' },
+          h('div', { class: 'row gap' }, UI.catDot(x.emoji, x.color, 'big'), h('div', null, h('strong', { class: 'big-t' }, x.name), h('div', { class: 'muted' }, x.updated ? 'Atualizado ' + U.dateShort(x.updated) : 'Ainda sem valor'))),
+          h('div', { class: 'stat' }, h('span', null, 'Tens aqui'), h('b', { class: 'num inc' }, U.money(x.amount || 0))),
+          h('div', { class: 'row gap wrap' }, UI.btn('Contar notas e moedas', 'primary', () => F.openCashCount(id))),
+          h('div', { class: 'row gap wrap' }, UI.btn('Entrou', 'ghost', () => F.openCashMove(id, 1)), UI.btn('Saiu', 'ghost', () => F.openCashMove(id, -1)), UI.btn('Definir valor', 'ghost', () => F.openCashSet(id)), UI.btn('Editar', 'ghost', () => F.openCashForm(id))),
+          log.length ? UI.section('Histórico', null, h('div', { class: 'card list' }, log.map((l) => h('div', { class: 'row-tx static' }, h('span', { class: 'rt-main' }, h('span', { class: 'rt-title' }, l.note || (l.delta >= 0 ? 'Entrou' : 'Saiu')), h('span', { class: 'rt-sub' }, U.dateShort(l.date))), h('span', { class: 'rt-amt num ' + (l.delta >= 0 ? 'inc' : '') }, U.signedMoney(l.delta)))))) : null);
+      },
+    });
+  };
+  F.CASH_PRESETS = CASH_PRESETS;
+
   /* atalho de um toque: marcar a dívida como paga (tudo o que falta) */
   F.openPaid = (debtId) => {
     const d = S.core.debts.find((x) => x.id === debtId);

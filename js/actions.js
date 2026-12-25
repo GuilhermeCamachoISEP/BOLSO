@@ -327,6 +327,60 @@
     St.touchCore();
     commit();
   };
+  /* ---------- dinheiro físico ---------- */
+  function logCash(x, amount, note, counts) {
+    const delta = amount - (x.amount || 0);
+    x.amount = amount;
+    if (counts) x.counts = counts;
+    x.updated = U.today();
+    x.log = x.log || [];
+    x.log.unshift({ id: nid('l'), date: U.today(), ts: Date.now(), amount: amount, delta: delta, note: note || '' });
+    if (x.log.length > 60) x.log.length = 60;
+  }
+  Act.saveCash = (f, id) => {
+    let x = id ? S.core.cash.find((c) => c.id === id) : null;
+    if (!x) {
+      x = { id: nid('m'), name: '', emoji: '👛', color: '#0a7f5a', amount: 0, counts: {}, log: [], created: U.today(), updated: U.today() };
+      S.core.cash.push(x);
+    }
+    x.name = f.name;
+    x.emoji = f.emoji || x.emoji;
+    x.color = f.color || x.color;
+    if (!id && f.amount > 0) logCash(x, f.amount, 'Valor inicial');
+    St.touchCore();
+    commit();
+    return x;
+  };
+  Act.setCash = (id, amount, note, counts) => {
+    const x = S.core.cash.find((c) => c.id === id);
+    if (!x) return;
+    logCash(x, Math.max(0, Math.round(amount)), note, counts);
+    St.touchCore();
+    commit();
+  };
+  Act.moveCash = (id, delta, note) => {
+    const x = S.core.cash.find((c) => c.id === id);
+    if (!x) return;
+    logCash(x, Math.max(0, (x.amount || 0) + Math.round(delta)), note);
+    St.touchCore();
+    commit();
+  };
+  Act.deleteCash = (id) => {
+    S.core.cash = S.core.cash.filter((c) => c.id !== id);
+    St.touchCore();
+    commit();
+  };
+  Act.markBackup = () => {
+    S.core.prefs.lastBackup = U.today();
+    S.core.prefs.backupSnooze = null;
+    St.touchCore();
+    commit();
+  };
+  Act.snoozeBackup = (days) => {
+    S.core.prefs.backupSnooze = U.addDays(U.today(), days);
+    St.touchCore();
+    commit();
+  };
   Act.setPrivacy = (on) => {
     S.core.prefs.privacy = !!on;
     St.touchCore();

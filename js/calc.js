@@ -8,6 +8,19 @@
 
   /* ---------- acesso simples ---------- */
   C.activeCards = () => S.core.cards.filter((c) => !c.archived);
+  /* dinheiro físico (notas e moedas guardadas fora das contas) */
+  C.cashItems = () => (S.core.cash || []).slice();
+  C.cashTotal = () => C.cashItems().reduce((a, x) => a + (x.amount || 0), 0);
+  C.backupDue = () => {
+    if (S.core.demo || S.status.mode === 'cloud') return false;
+    const has = S.core.cards.length > 0 || S.core.cash.length > 0 || Object.keys(S.tx).length > 0;
+    if (!has) return false;
+    const p = S.core.prefs || {};
+    const today = U.today();
+    if (p.backupSnooze && p.backupSnooze > today) return false;
+    if (!p.lastBackup) return true;
+    return U.diffDays(p.lastBackup, today) >= 14;
+  };
   C.card = (id) => S.core.cards.find((c) => c.id === id) || null;
   C.cat = (id, type) => {
     const c = S.core.cats.find((x) => x.id === id);

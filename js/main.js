@@ -7,6 +7,9 @@
     d = d || {};
     if (d.tab && B.UI.views[d.tab]) B.S.ui.tab = d.tab;
     if (d.month && /^\d{4}-\d{2}$/.test(d.month)) B.S.ui.month = d.month;
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    } catch (e) { /* sem suporte */ }
     B.UI.render();
     B.Store.boot().then(function () {
       B.Act.runRecurring();

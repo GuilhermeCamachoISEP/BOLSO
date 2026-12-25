@@ -91,6 +91,30 @@
     return { text: 'Vence em ' + n + ' dias · ' + U.dateShort(d.due), cls: n <= 7 ? 'soon' : '' };
   };
 
+  /* ---------- dinheiro físico ---------- */
+  UI.cashView = () => {
+    const items = C.cashItems();
+    const root = h('div', { class: 'stack' });
+    if (!items.length) {
+      root.appendChild(UI.empty('👛', 'Dinheiro guardado', 'Regista as notas e moedas que tens na carteira, numa gaveta ou num cofre. Conta-as por notas e moedas e acompanha o total.', h('div', { class: 'row gap center wrap' }, B.F.CASH_PRESETS.map((p) => UI.btn(p[1] + ' ' + p[0], 'primary', () => B.F.openCashForm(null, p))), UI.btn('Outro', 'ghost', () => B.F.openCashForm()))));
+      return root;
+    }
+    const total = C.cashTotal();
+    root.appendChild(h('div', { class: 'total-line' }, h('span', null, 'Total em dinheiro físico'), h('b', { class: 'num' }, U.money(total))));
+    if (C.activeCards().length) root.appendChild(h('div', { class: 'total-line sub' }, h('span', null, 'Cartões + dinheiro físico'), h('b', { class: 'num' }, U.money(C.totalBalance() + total))));
+    root.appendChild(h('div', { class: 'card list' }, items.map((x) => h('button', { class: 'row-tx', type: 'button', onclick: () => B.F.openCash(x.id) }, UI.catDot(x.emoji, x.color), h('span', { class: 'rt-main' }, h('span', { class: 'rt-title' }, x.name), h('span', { class: 'rt-sub' }, x.updated ? 'Atualizado ' + U.dateShort(x.updated) : 'Sem valor')), h('span', { class: 'rt-amt num' }, U.money(x.amount || 0))))));
+    root.appendChild(h('div', { class: 'row gap wrap' }, UI.btn('Novo local', 'primary', () => B.F.openCashForm())));
+    root.appendChild(h('p', { class: 'note' }, 'O dinheiro físico fica à parte dos cartões: não entra nos orçamentos nem na previsão. Aparece no Início como uma linha própria.'));
+    return root;
+  };
+
+  UI.backupCard = () => {
+    if (!C.backupDue()) return null;
+    const p = S.core.prefs || {};
+    const txt = p.lastBackup ? 'A tua última cópia de segurança foi há ' + U.diffDays(p.lastBackup, U.today()) + ' dias.' : 'Ainda não fizeste nenhuma cópia de segurança.';
+    return h('section', { class: 'card backup-card' }, h('strong', null, '💾 Protege os teus dados'), h('p', { class: 'note' }, txt + ' Os dados ficam só neste telemóvel: se apagares a app ou os dados do navegador, perdem-se.'), h('div', { class: 'row gap wrap' }, UI.btn('Fazer cópia agora', 'primary', () => B.Export.json()), UI.btn('Mais tarde', 'ghost', () => B.Act.snoozeBackup(7))));
+  };
+
   function debtRow(d) {
     const left = C.debtLeft(d);
     const paid = C.debtPaid(d);
@@ -150,7 +174,7 @@
     root.appendChild(UI.section('Categorias de despesas', UI.btn('Nova', 'small', () => B.F.openCatForm(null, 'exp')), h('div', { class: 'card list' }, C.catsOf('exp').map(catRow))));
     root.appendChild(UI.section('Categorias de receitas', UI.btn('Nova', 'small', () => B.F.openCatForm(null, 'inc')), h('div', { class: 'card list' }, C.catsOf('inc').map(catRow))));
 
-    root.appendChild(UI.section('Exportar e importar', null, h('div', { class: 'card stack tight' }, h('div', { class: 'row gap wrap' }, UI.btn('Excel (.xlsx)', 'primary', () => B.Export.xlsx()), UI.btn('CSV', 'ghost', () => B.Export.csv()), UI.btn('Cópia de segurança', 'ghost', () => B.Export.json())), h('p', { class: 'note' }, 'O CSV abre direto no Excel em português. A cópia de segurança guarda tudo e pode ser importada aqui.'), UI.btn('Importar cópia de segurança', 'ghost', () => B.Export.pickFile()))));
+    root.appendChild(UI.section('Exportar e importar', null, h('div', { class: 'card stack tight' }, h('div', { class: 'row gap wrap' }, UI.btn('Excel (.xlsx)', 'primary', () => B.Export.xlsx()), UI.btn('CSV', 'ghost', () => B.Export.csv()), UI.btn('Cópia de segurança', 'ghost', () => B.Export.json())), h('p', { class: 'note' }, 'O CSV abre direto no Excel em português. A cópia de segurança guarda tudo e pode ser importada aqui.' + (S.core.prefs.lastBackup ? ' Última cópia: ' + U.dateShort(S.core.prefs.lastBackup) + '.' : ' Ainda sem cópia de segurança.')), UI.btn('Importar cópia de segurança', 'ghost', () => B.Export.pickFile()))));
 
     const danger = [];
     if (S.core.demo) danger.push(h('p', { class: 'note' }, 'Estás a usar dados de exemplo.'));
